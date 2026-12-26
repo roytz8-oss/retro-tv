@@ -104,7 +104,10 @@ function open(i) {
     }
   });
   clearInterval(timer);
-  timer = setInterval(save, 5000);
+  timer = setInterval(() => {
+    save();
+    if (player && player.getPlayerState && player.getPlayerState() === 1) mark('play' + i, 'ok');
+  }, 1000);
 }
 function close() {
   save();

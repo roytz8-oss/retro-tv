@@ -4,6 +4,7 @@ on:
     branches: [main]
     paths: ['web/**', '.github/workflows/site.yml']
   workflow_dispatch:
+  workflow_run: { workflows: [TV app], types: [completed] }
 permissions:
   contents: read
   pages: write
@@ -15,6 +16,9 @@ jobs:
     environment: { name: github-pages, url: '${{ steps.d.outputs.page_url }}' }
     steps:
       - uses: actions/checkout@v4
+      - name: Add the TV app at a short address (tv.apk)
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: gh release download tv --pattern retro-tv.apk --output web/tv.apk || echo 'no app yet'
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with: { path: web }
