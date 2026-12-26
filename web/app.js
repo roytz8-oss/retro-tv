@@ -263,6 +263,7 @@ function play(s, i, from, single = false) {
       events: {
         onReady: (e) => { e.target.playVideo(); if (!passKeys) window.focus(); },
         onStateChange: (e) => { if (e.data === 0 && now && now.v === v && atEnd()) finish(); },
+        onApiChange: () => { if (!passKeys) noCaptions(); },
         onError: (e) => { if (now && now.v === v) fail(e.data); }
       }
     });
@@ -272,6 +273,8 @@ function play(s, i, from, single = false) {
 }
 // During an ad YouTube may report the ad's own clock. A time far behind the known one is an ad, unless it lasts.
 const isAd = (t) => t < now.t - 20;
+// The TV or YouTube may switch captions on by itself; keep them off unless someone turns them on in YouTube's own controls.
+function noCaptions() { try { player.setOption('captions', 'track', {}); player.unloadModule('captions'); } catch {} }
 function atEnd() { const d = player.getDuration() || 0; return d > 0 && Math.max(player.getCurrentTime() || 0, now.t) >= d * 0.9; }
 function watch() {
   if (!now) return;
@@ -281,7 +284,7 @@ function watch() {
   if (st === 1 && t > 0) {
     if (isAd(t) && ++now.low < 120) return;
     now.low = 0;
-    if (!now.started) { now.started = true; db.recent = [now.s.id, ...db.recent.filter((x) => x !== now.s.id)].slice(0, 6); }
+    if (!now.started) { now.started = true; noCaptions(); db.recent = [now.s.id, ...db.recent.filter((x) => x !== now.s.id)].slice(0, 6); }
     now.t = t;
     if (d > 60 && t > d * 0.9) db.seen[now.v] = 1;
     if (!now.single || t > 60) db.prog[now.key] = { i: now.i, t };
