@@ -251,6 +251,7 @@ function play(s, i, from, single = false) {
   const p = db.prog[pkey(s)], v = eps(s)[i][1];
   now = { s, i, v, from, single, key: pkey(s), t: 0, started: false, at: Date.now() };
   const start = p && p.i === i && p.t > 10 ? Math.floor(p.t) : 0;
+  now.t = start; now.low = 0;
   stage.className = 'show';
   const make = () => {
     if (!now || now.v !== v) return;
@@ -261,7 +262,7 @@ function play(s, i, from, single = false) {
       playerVars: { autoplay: 1, controls: 0, rel: 0, playsinline: 1, iv_load_policy: 3, hl: 'he', start, origin: location.origin },
       events: {
         onReady: (e) => { e.target.playVideo(); if (!passKeys) window.focus(); },
-        onStateChange: (e) => { if (e.data === 0 && now && now.v === v) finish(); },
+        onStateChange: (e) => { if (e.data === 0 && now && now.v === v && atEnd()) finish(); },
         onError: (e) => { if (now && now.v === v) fail(e.data); }
       }
     });
@@ -269,11 +270,17 @@ function play(s, i, from, single = false) {
   window.YT && YT.Player ? make() : apiWait.push(make);
   clearInterval(poll); poll = setInterval(watch, 1000);
 }
+// During an ad YouTube may report the ad's own clock. A time far behind the known one is an ad, unless it lasts.
+const isAd = (t) => t < now.t - 20;
+function atEnd() { const d = player.getDuration() || 0; return d > 0 && Math.max(player.getCurrentTime() || 0, now.t) >= d * 0.9; }
 function watch() {
   if (!now) return;
   if (!player || !player.getPlayerState) { if (Date.now() - now.at > 20000) fail(0); return; }
   const st = player.getPlayerState(), t = player.getCurrentTime() || 0, d = player.getDuration() || 0;
+  if (st === 0 && atEnd()) return finish();
   if (st === 1 && t > 0) {
+    if (isAd(t) && ++now.low < 120) return;
+    now.low = 0;
     if (!now.started) { now.started = true; db.recent = [now.s.id, ...db.recent.filter((x) => x !== now.s.id)].slice(0, 6); }
     now.t = t;
     if (d > 60 && t > d * 0.9) db.seen[now.v] = 1;
@@ -299,8 +306,10 @@ function playerKey(k) {
   if (!player || !player.getPlayerState) return true;
   const st = player.getPlayerState();
   if (k === 'ok') st === 1 ? player.pauseVideo() : player.playVideo();
-  if (k === 'right') player.seekTo(player.getCurrentTime() + 10, true);
-  if (k === 'left') player.seekTo(Math.max(0, player.getCurrentTime() - 10), true);
+  if ((k === 'right' || k === 'left') && st !== -1) {
+    const t = player.getCurrentTime() || 0;
+    if (!isAd(t)) { now.t = Math.max(0, t + (k === 'right' ? 10 : -10)); player.seekTo(now.t, true); }
+  }
   if (k === 'up') setPass(true); // hands the remote to YouTube, for example to skip an ad
   return true;
 }
