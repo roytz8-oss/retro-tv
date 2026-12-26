@@ -223,7 +223,7 @@ const SCREENS = {
     html() {
       const l = ordered(), bad = Object.keys(db.bad).length, step = (i, d) => () => { const o = l.map((s) => s.id), j = i + d; if (j < 0 || j >= o.length) return; [o[i], o[j]] = [o[j], o[i]]; db.order = o; save(); focusKey = (d < 0 ? 'u' : 'd') + o[j]; draw(); };
       return `<div class="side"><p style="font-size:52px;font-weight:700">מסך הורים</p><p class="soft">${l.length - db.hidden.length} סדרות מוצגות, ${db.hidden.length} מוסתרות. הסדר כאן הוא הסדר על המדף.</p>
-        ${b('bad', bad ? `לבדוק שוב ${bad} פרקים` : 'אין פרקים תקולים', () => { db.bad = {}; save(); draw(); })}${b('code', 'החלפת קוד', () => { ui.pinMode = 'new'; ui.pin = ''; show('pin'); })}${b('wipe', arg.sure ? 'בטוח? ללחוץ שוב' : 'איפוס מה שראינו', () => { if (!arg.sure) { arg.sure = true; return draw(); } db.prog = {}; db.seen = {}; db.recent = []; save(); arg.sure = false; draw(); })}<div class="bottom" style="display:grid">${b('home', 'חזרה למדף', () => this.back(), 'btn main')}</div></div>
+        ${b('bad', bad ? `לבדוק שוב ${bad} פרקים` : 'אין פרקים תקולים', () => { db.bad = {}; save(); draw(); })}${b('upd', arg.upd || 'לבדוק אם יש גרסה חדשה', () => { arg.upd = 'בודק...'; draw(); update(true).then((x) => { if (!x && screen === 'parents') { arg.upd = 'הגרסה מעודכנת'; draw(); } }); })}${b('code', 'החלפת קוד', () => { ui.pinMode = 'new'; ui.pin = ''; show('pin'); })}${b('wipe', arg.sure ? 'בטוח? ללחוץ שוב' : 'איפוס מה שראינו', () => { if (!arg.sure) { arg.sure = true; return draw(); } db.prog = {}; db.seen = {}; db.recent = []; save(); arg.sure = false; draw(); })}<div class="bottom" style="display:grid">${b('home', 'חזרה למדף', () => this.back(), 'btn main')}</div></div>
         <div class="rows" data-scroll><div>${l.map((s, i) => { const off = db.hidden.includes(s.id), a = ageOf(s); return `<div class="row ${off ? 'off' : ''}"><i style="background:${s.c1}"></i><b>${esc(s.name)}</b>${b('t' + s.id, off ? 'מוסתרת' : 'מוצגת', () => { toggle(db.hidden, s.id); draw(); }, 'btn w' + (off ? '' : ' on'))}${b('a' + s.id, a ? 'מגיל ' + a : 'לכולם', () => { db.age[s.id] = a === 0 ? 8 : a === 8 ? 12 : 0; save(); draw(); }, 'btn w')}${b('u' + s.id, 'למעלה', step(i, -1))}${b('d' + s.id, 'למטה', step(i, 1))}</div>`; }).join('')}</div></div>`;
     },
     first: () => 't' + ordered()[0].id, back() { show('home', {}, 'parents'); return true; }
@@ -328,5 +328,19 @@ addEventListener('keydown', (e) => {
   if (k) { e.preventDefault(); key(k); }
 });
 addEventListener('pagehide', save);
+// The TV keeps the page open in the background, so look for a new version ourselves and reload when nobody is watching.
+const VER = (document.querySelector('script[src*="app.js"]').src.match(/v=(\d+)/) || [])[1];
+let checked = Date.now();
+async function update(force) {
+  if (!force && (now || screen !== 'home' || Date.now() - checked < 60000)) return false;
+  checked = Date.now();
+  try {
+    const v = ((await (await fetch('index.html?t=' + checked, { cache: 'no-store' })).text()).match(/app\.js\?v=(\d+)/) || [])[1];
+    if (!v || v === VER || location.search === '?u=' + v || now || !(force || screen === 'home')) return false;
+    save(); location.replace(location.pathname + '?u=' + v); return true;
+  } catch { return false; }
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden) update(); });
+setInterval(() => update(), 600000);
 function fit() { const k = Math.min(innerWidth / 1920, innerHeight / 1080); app.style.transform = `translate(${(innerWidth - 1920 * k) / 2}px,${(innerHeight - 1080 * k) / 2}px) scale(${k})`; }
 addEventListener('resize', fit); fit(); loadApi(); draw();
