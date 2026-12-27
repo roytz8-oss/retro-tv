@@ -17,7 +17,10 @@ const toggle = (list, v) => { const i = list.indexOf(v); i < 0 ? list.push(v) : 
 
 /* ---------- catalog helpers ---------- */
 const ageOf = (s) => db.age[s.id] ?? s.age;
-const ordered = () => { const at = (s) => { const i = db.order.indexOf(s.id); return i < 0 ? 1000 + CATALOG.indexOf(s) : i; }; return [...CATALOG].sort((a, b) => at(a) - at(b)); };
+// Alphabetical inside each shelf, unless the parents screen set another order. An order saved before this rule is dropped once.
+if (!db.abc) { db.order = []; db.abc = 1; }
+const ABC = [...CATALOG].sort((a, b) => CATS.indexOf(a.cat) - CATS.indexOf(b.cat) || a.name.localeCompare(b.name, 'he')).map((s) => s.id);
+const ordered = () => { const at = (s) => { const i = db.order.indexOf(s.id); return i < 0 ? 1000 + ABC.indexOf(s.id) : i; }; return [...CATALOG].sort((a, b) => at(a) - at(b)); };
 const passes = (s) => !db.hidden.includes(s.id) && ageOf(s) <= db.filter.age && (db.filter.lang === 'all' || s.langs[db.filter.lang]);
 const shown = () => ordered().filter(passes);
 const langOf = (s) => {
@@ -132,7 +135,7 @@ const SCREENS = {
       const put = (head, l) => { l = l.filter((s) => !used.has(s.id)); if (l.length) out.push({ head }); l.forEach((s) => { used.add(s.id); out.push(s); }); };
       put('ראינו לאחרונה', db.recent.map((id) => BY[id]).filter((s) => all.includes(s)).slice(0, 2));
       put('מועדפים', all.filter((s) => db.fav.includes(s.id)));
-      put('כל ' + (ui.cat === CATS[0] ? 'המצוירים' : 'התוכניות'), all);
+      put('כל ' + (ui.cat === CATS[0] ? 'המצוירים' : 'התוכניות') + (db.order.length ? '' : ', לפי א׳ ב׳'), all);
       return out;
     },
     html() {
