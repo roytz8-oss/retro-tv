@@ -25,13 +25,15 @@ const langOf = (s) => {
   return s.langs[db.lang[s.id]] ? db.lang[s.id] : Object.keys(s.langs)[0];
 };
 const eps = (s, l = langOf(s)) => s.langs[l];
-const count = (s) => eps(s).filter((e) => !e[0].endsWith('חלק ב')).length + ' פרקים';
+const count = (s) => eps(s).filter((e) => !/^פרק \d+, חלק ב$/.test(e[0])).length + ' פרקים';
 const pkey = (s, l = langOf(s)) => s.id + ':' + l;
 const prog = (s) => { const p = db.prog[pkey(s)]; return p && p.i < eps(s).length ? p : { i: 0, t: 0, fresh: true }; };
 const tag = (s) => { const k = Object.keys(s.langs); return k.length === 1 ? LANG[k[0]] : k.length > 2 ? k.length + ' שפות' : k.map((x) => LANG[x].slice(0, 2)).join(' + '); };
 const thumb = (v, q = 'mq') => 'https://i.ytimg.com/vi/' + v + '/' + q + 'default.jpg';
 const firstGood = (s, i) => { const e = eps(s); for (let k = 0; k < e.length; k++) { const j = (i + k) % e.length; if (!db.bad[e[j][1]]) return j; } return i; };
-const contText = (s) => { const p = prog(s); return (p.fresh ? 'לצפות: ' : 'להמשיך: ') + eps(s)[p.i][0]; };
+const short = (n) => (/^(פרק|עונה) \d/.test(n) ? n.split(': ')[0] : n);
+const epName = (n) => { const a = short(n), t = n.slice(a.length + 2); return t ? `<small>${esc(a)}</small><bdi dir="auto">${esc(t)}</bdi>` : `<bdi class="two-l" dir="auto">${esc(n)}</bdi>`; };
+const contText = (s) => { const p = prog(s); return (p.fresh ? 'לצפות: ' : 'להמשיך: ') + short(eps(s)[p.i][0]); };
 
 /* ---------- drawing and focus ---------- */
 let screen = 'home', arg = {}, focusKey = '', acts = {}, timers = [];
@@ -93,10 +95,10 @@ function move(dir) {
 }
 function tick() { const d = new Date(), t = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); $$('[data-clock]', app).forEach((c) => { c.textContent = t; }); }
 setInterval(tick, 5000);
-const tape = (s, extra = '') => `<span class="label"><i style="background:${s.c1};border-color:${s.c2}"></i><b>${esc(s.name)}</b><em>${tag(s)}</em>${ageOf(s) ? `<u dir="ltr">${ageOf(s)}+</u>` : ''}</span><span class="ridge"></span>${extra}`;
+const tape = (s, extra = '') => `<span class="label"><i style="background:${s.c1};border-color:${s.c2}"></i><b${s.name.length > 14 && ageOf(s) ? ' class="tight"' : ''}>${esc(s.name)}</b><em>${tag(s)}</em>${ageOf(s) ? `<u dir="ltr">${ageOf(s)}+</u>` : ''}</span><span class="ridge"></span>${extra}`;
 const epCard = (s, j, key, fn) => {
   const [name, v] = eps(s)[j], p = prog(s), here = !p.fresh && p.i === j;
-  return b(key, `<img src="${thumb(v)}" alt="" loading="lazy"><span>${esc(name)}</span>${here ? '<mark>כאן עצרתם</mark>' : ''}`, fn, 'ep' + (db.seen[v] && !here ? ' seen' : ''));
+  return b(key, `<img src="${thumb(v)}" alt="" loading="lazy"><span>${epName(name)}</span>${here ? '<mark>כאן עצרתם</mark>' : ''}`, fn, 'ep' + (db.seen[v] && !here ? ' seen' : ''));
 };
 
 /* ---------- screens ---------- */
@@ -124,7 +126,7 @@ const SCREENS = {
       h += `<div class="shelf" data-scroll><div>${list.map((x) => x.head ? `<div class="head">${x.head}</div>` : b('s:' + x.id, tape(x), () => openSeries(x), 'tape' + (x.id === s.id ? ' sel' : ''), 'data-left="play"' + (x === series[0] ? ` data-up="cat${CATS.indexOf(ui.cat)}"` : ''))).join('')}</div></div>`;
       const back = `data-right="s:${s.id}"`;
       h += `<div class="tv"><div class="glass"><img src="${thumb(e[p.i][1], 'hq')}" alt=""><div><h1 class="${s.name.length > 12 ? 'l' : s.name.length > 6 ? 'm' : ''}">${esc(s.name)}</h1><p>${s.year ? s.year + ' · ' : ''}${LANG[langOf(s)]} · ${count(s)}<br>${esc(s.desc)}</p></div></div>
-        <div class="vcr"><div class="slot"><div><i style="background:${s.c1}"></i>${esc(s.name)} · ${p.fresh ? 'עוד לא התחלנו' : 'עצרנו ב' + esc(e[p.i][0])}</div></div><div class="clock" data-clock></div></div></div>`;
+        <div class="vcr"><div class="slot"><div><i style="background:${s.c1}"></i>${esc(s.name)} · ${p.fresh ? 'עוד לא התחלנו' : 'עצרנו ב' + (/^(פרק|עונה) /.test(e[p.i][0]) ? '' : '־') + esc(short(e[p.i][0]))}</div></div><div class="clock" data-clock></div></div></div>`;
       h += `<div class="acts">${b('play', esc(contText(s)), () => play(s, p.i, 'home'), 'btn main', back)}${multi ? b('lang', 'שפה: ' + LANG[langOf(s)], () => { nextLang(s); draw(); }, 'btn', '') : ''}${b('rnd', multi ? 'בהפתעה' : 'פרק בהפתעה', () => surprise(s))}${b('all', 'כל הפרקים', () => openSeries(s), 'btn', '')}</div>`;
       h += `<div class="strip">${near.map((j) => epCard(s, j, 'e' + j, () => play(s, j, 'home'))).join('')}</div>`;
       return h;

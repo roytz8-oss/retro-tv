@@ -1,4 +1,4 @@
-"""Builds web/catalog.js from the episode lists in data/ (key=number.videoId.number.videoId...)."""
+"""Builds web/catalog.js from data/: *.txt (key=number.videoId.number.videoId...) and named.lst (key line, then videoId+title lines)."""
 import glob, json, os
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
 raw = {}
@@ -24,7 +24,9 @@ def titled(key, titles):
 raw['moomHe'] = raw['moomHe'].replace('56.KsCZPdRNQJk', '56a.1hpMg2pr7P4.56b.NZT_74iFOH4').replace('60.rFtV_3C_Nc4.', '')
 def S(id, name, cat, year, desc, c1, c2, langs, age=0):
     return dict(id=id, name=name, cat=cat, year=year, desc=desc, c1=c1, c2=c2, age=age, langs=langs)
-C, K = 'מצוירים', 'ילדים ונוער'
+NAMED = {b.split('\n')[0]: [[l[11:], l[:11]] for l in b.split('\n')[1:]] for b in open(os.path.join(ROOT, 'data', 'named.lst'), encoding='utf-8').read().strip().split('\n\n')}
+def N(key, *langs): return {l: NAMED[key + l.capitalize()] for l in langs}
+C, K, I, F = 'מצוירים', 'ילדים ונוער', 'ישראלי', 'חו"ל'
 cat = [
  S('marco', 'הלב', C, 1976, 'ילד אחד חוצה אוקיינוס בדרך לאמא', '#C93F2B', '#F0A33A', {'he': plain('marco')}),
  S('moomins', 'המומינים', C, 1990, 'עמק שקט והרפתקאות לא שקטות', '#B23A7C', '#F2A5C4', {'he': plain('moomHe'), 'en': plain('moomEn')}),
@@ -34,9 +36,36 @@ cat = [
  S('pepperpot', 'גברת פלפלת', C, 1983, 'קטנה כמו כפית, אמיצה כמו גדולה', '#C93F2B', '#F2A5C4', {'he': plain('pep')}),
  S('tmnt', "צבי הנינג'ה", C, 1987, 'ארבעה אחים מתחת לעיר', '#2F8F5B', '#F0A33A', {'he': seasons('tmHe'), 'en': plain('tmEn') + [[f'מקבץ {n}', v] for n, v in pairs('tmMix')]}, 8),
  S('cats', 'החתולים הסמוראים', C, 1990, 'פיצרייה ביום, גיבורים בלילה', '#2E6FC4', '#F0A33A', {'he': plain('catHe'), 'en': plain('catEn'), 'ja': plain('catJa')}),
+ S('oz', 'הקוסם מארץ עוץ', C, 1986, 'דורותי, טוטו ושביל לבנים צהובות', '#2F8F5B', '#F7D27A', N('oz', 'he', 'en')),
+ S('dennis', 'דני שובבני', C, 1986, 'השכן הכי גרוע של מר ווילסון', '#C93F2B', '#8CC4E8', N('den', 'he', 'en')),
+ S('life', 'היה היה: החיים', C, 1987, 'מסע בתוך הגוף שלנו', '#B23A7C', '#F7D27A', N('life', 'he', 'en')),
+ S('anne', 'האסופית', C, 1979, 'ילדה ג\'ינג\'ית עם דמיון בלי סוף', '#2F8F5B', '#F0A33A', N('ann', 'he', 'en')),
+ S('gnome', 'טובטוב הגמד', C, 1985, 'רופא קטן של היער הגדול', '#C93F2B', '#F7D27A', N('gno', 'he', 'en')),
+ S('maya', 'הדבורה מאיה', C, 1975, 'דבורה סקרנית שלא נשארת בכוורת', '#D9822B', '#F7D27A', N('may', 'he', 'en')),
+ S('kwak', 'שאלתיאל קוואק', C, 1989, 'ברווז אופטימי וחפרפרת טובה', '#2E6FC4', '#F7D27A', N('kwa', 'he', 'en')),
+ S('alice', 'עליסה בארץ הפלאות', C, 1983, 'נופלים למחילה ופוגשים מלכה', '#2E6FC4', '#F2A5C4', N('ali', 'he', 'en')),
+ S('transformers', 'רובוטריקים', C, 1984, 'יותר ממה שנראה לעין', '#C93F2B', '#8CC4E8', N('tf', 'he', 'en')),
+ S('taotao', 'טאו טאו', C, 1983, 'פנדה קטן ואמא שמספרת סיפורים', '#2F8F5B', '#F2A5C4', N('tao', 'he')),
  S('sesame', 'רחוב סומסום', K, 0, 'הרחוב שכולם מכירים', '#2F8F5B', '#F7D27A', {'he': titled('sesHe', SES_HE), 'en': titled('sesEn', raw['titles'].split('|'))}),
  S('fraggle', 'פראגל רוק', K, 1983, 'עולם שלם מתחת לרצפה', '#B23A7C', '#8CC4E8', {'en': seasons('frag')}),
  S('storyteller', 'סיפורי עמים', K, 1988, 'מספר אחד, כלב ואגדה ישנה', '#D9822B', '#8CC4E8', {'en': titled('story', STORY)}, 8),
+ S('parpar', 'פרפר נחמד', K, 1982, 'עוזי, אפרת, שבי, נולי ובץ', '#D9822B', '#F2A5C4', N('par', 'he')),
+ S('rangers', "פאוור ריינג'רס", K, 1993, 'חמישה בני נוער ורובוט ענק', '#C93F2B', '#F7D27A', N('pr', 'he', 'en'), 8),
+ S('blisodot', 'בלי סודות', K, 1983, 'גשש בלש פותר את תעלומת האותיות', '#2E6FC4', '#F0A33A', N('bli', 'he')),
+ S('dudley', 'רגע עם דודלי', K, 1976, 'רגע, דודלי והרבה שאלות', '#2F8F5B', '#8CC4E8', N('dud', 'he')),
+ S('inyan', 'עניין של זמן', K, 1992, 'החיים בתיכון, בלי הנחות', '#B23A7C', '#F0A33A', N('iny', 'he'), 12),
+ S('krovim', 'קרובים קרובים', I, 1983, 'משפחה אחת, בניין אחד, אין פרטיות', '#C93F2B', '#F7D27A', N('kro', 'he')),
+ S('zehuze', 'זהו זה', I, 1978, 'מוני, אבי, שלמה, דובל\'ה וגידי', '#2E6FC4', '#F7D27A', N('zeh', 'he')),
+ S('shemesh', 'שמש', I, 1997, 'בית קפה, שכונה וצביקה הדר', '#D9822B', '#F7D27A', N('she', 'he'), 8),
+ S('cameri', 'החמישייה הקאמרית', I, 1993, 'מערכונים שלא דומים לכלום', '#B23A7C', '#8CC4E8', N('cam', 'he'), 12),
+ S('fisfusim', 'פספוסים', I, 1988, 'יגאל שילון תפס את כולם', '#2F8F5B', '#F0A33A', N('pis', 'he')),
+ S('bean', 'מיסטר בין', F, 1990, 'איש אחד, דובי אחד, אפס מילים', '#7A4A2B', '#F0A33A', N('bea', 'en')),
+ S('jumpstreet', "רחוב ג'אמפ 21", F, 1987, 'שוטרים צעירים סמויים בתיכון', '#2E6FC4', '#F2A5C4', N('jum', 'en'), 12),
+ S('poirot', 'פוארו', F, 1989, 'השפם, התאים האפורים והרוצח', '#45545C', '#F7D27A', N('poi', 'en'), 12),
+ S('mindlang', 'היזהר בלשונך', F, 1977, 'כיתה אחת, עשר שפות, אפס אנגלית', '#2F8F5B', '#F2A5C4', N('min', 'en'), 8),
+ S('highlander', 'איש הנצח', F, 1992, 'בסוף יכול להישאר רק אחד', '#C93F2B', '#8CC4E8', N('hig', 'en'), 12),
+ S('bennyhill', 'בני היל', F, 1969, 'רודפים אחריו, מהר ובמוזיקה', '#D9822B', '#8CC4E8', N('ben', 'en'), 16),
+ S('fawlty', 'מלון פולטי', F, 1975, 'השירות הכי גרוע באנגליה', '#B23A7C', '#F7D27A', N('faw', 'en'), 8),
 ]
 ids = [v for s in cat for l in s['langs'].values() for _, v in l]
 assert all(len(v) == 11 for v in ids) and len(ids) == len(set(ids)), 'bad or repeated video id'

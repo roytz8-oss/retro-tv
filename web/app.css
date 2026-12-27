@@ -109,3 +109,12 @@ button{font:500 32px Rubik,Arial,sans-serif;color:inherit;border:0;cursor:pointe
 .acts .btn{flex-shrink:0}.acts [data-k=play]{flex-shrink:1}
 .row .btn.on{background:#1F6B45;color:#fff}
 .mid .grp{gap:20px}
+.label .tight{font-size:44px}
+.ep small{font-size:inherit}
+.strip .ep small~bdi{display:none}
+.grid .ep span{flex-wrap:wrap;align-content:center;column-gap:8px}
+.grid .ep small{font-size:24px;font-weight:500}
+.grid .ep bdi{overflow:hidden;text-align:right}
+.grid .ep small~bdi{width:100%;order:2;white-space:nowrap;text-overflow:ellipsis}
+.grid .ep .two-l{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;max-width:100%}
+.grid .ep.seen .two-l{max-width:calc(100% - 78px)}
