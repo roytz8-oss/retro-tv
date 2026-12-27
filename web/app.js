@@ -25,9 +25,10 @@ const langOf = (s) => {
   return s.langs[db.lang[s.id]] ? db.lang[s.id] : Object.keys(s.langs)[0];
 };
 const eps = (s, l = langOf(s)) => s.langs[l];
+const partial = (s) => s.part.includes(langOf(s));
 const count = (s) => {
   const e = eps(s), cut = e.filter((x) => x[0].startsWith('קטע: ')).length;
-  return cut ? `${e.length - cut} תוכניות ו־${cut} קטעים` : e.filter((x) => !/^פרק \d+, חלק ב$/.test(x[0])).length + ' פרקים' + (s.part ? ' (לא הכול)' : '');
+  return cut ? `${e.length - cut} תוכניות ו־${cut} קטעים` : e.filter((x) => !/^פרק \d+, חלק ב$/.test(x[0])).length + ' פרקים' + (partial(s) ? ' (לא הכול)' : '');
 };
 const pkey = (s, l = langOf(s)) => s.id + ':' + l;
 const prog = (s) => { const p = db.prog[pkey(s)]; return p && p.i < eps(s).length ? p : { i: 0, t: 0, fresh: true }; };
@@ -98,7 +99,7 @@ function move(dir) {
 }
 function tick() { const d = new Date(), t = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); $$('[data-clock]', app).forEach((c) => { c.textContent = t; }); }
 setInterval(tick, 5000);
-const tape = (s, extra = '') => `<span class="label"><i style="background:${s.c1};border-color:${s.c2}"></i><b${s.name.length > (s.part ? 11 : 14) && ageOf(s) ? ' class="tight"' : ''}>${esc(s.name)}</b><em>${s.part ? 'חלקי' : tag(s)}</em>${ageOf(s) ? `<u dir="ltr">${ageOf(s)}+</u>` : ''}</span><span class="ridge"></span>${extra}`;
+const tape = (s, extra = '') => `<span class="label"><i style="background:${s.c1};border-color:${s.c2}"></i><b${s.name.length > (partial(s) ? 13 : 14) && ageOf(s) ? ' class="tight"' : ''}>${esc(s.name)}</b><em>${tag(s)}${partial(s) ? '<small>חלקי</small>' : ''}</em>${ageOf(s) ? `<u dir="ltr">${ageOf(s)}+</u>` : ''}</span><span class="ridge"></span>${extra}`;
 const epCard = (s, j, key, fn) => {
   const [name, v] = eps(s)[j], p = prog(s), here = !p.fresh && p.i === j;
   return b(key, `<img src="${thumb(v)}" alt="" loading="lazy"><span>${epName(name)}</span>${here ? '<mark>כאן עצרתם</mark>' : ''}`, fn, 'ep' + (db.seen[v] && !here ? ' seen' : ''));

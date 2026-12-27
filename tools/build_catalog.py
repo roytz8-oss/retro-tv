@@ -22,8 +22,12 @@ def titled(key, titles):
     return [[t, v] for (_, v), t in zip(ps, titles)]
 # YouTube translated these two titles, but the videos themselves are the English ones.
 raw['moomHe'] = raw['moomHe'].replace('56.KsCZPdRNQJk', '56a.1hpMg2pr7P4.56b.NZT_74iFOH4').replace('60.rFtV_3C_Nc4.', '')
-def S(id, name, cat, year, desc, c1, c2, langs, age=0, part=0):
-    return dict(part=part, id=id, name=name, cat=cat, year=year, desc=desc, c1=c1, c2=c2, age=age, langs=langs)
+# Languages in which many episodes of a series are missing; the app marks them as partial.
+PART = {'zombit': ['he'], 'kitzis': ['he'], 'cameri': ['he'], 'zehuze': ['he'], 'fisfusim': ['he'], 'fawlty': ['en'], 'highlander': ['en'],
+        'bennyhill': ['en'], 'tmnt': ['he', 'en'], 'sesame': ['he', 'en'], 'rangers': ['he', 'en'], 'cats': ['he', 'en'],
+        'maya': ['he'], 'transformers': ['he'], 'dennis': ['en']}
+def S(id, name, cat, year, desc, c1, c2, langs, age=0):
+    return dict(part=PART.get(id, []), id=id, name=name, cat=cat, year=year, desc=desc, c1=c1, c2=c2, age=age, langs=langs)
 NAMED = {b.split('\n')[0]: [[l[11:], l[:11]] for l in b.split('\n')[1:]] for b in open(os.path.join(ROOT, 'data', 'named.lst'), encoding='utf-8').read().strip().split('\n\n')}
 def N(key, *langs): return {l: NAMED[key + l.capitalize()] for l in langs}
 C, K, I, F = 'מצוירים', 'ילדים ונוער', 'ישראלי', 'חו"ל'
@@ -54,13 +58,13 @@ cat = [
  S('blisodot', 'בלי סודות', K, 1983, 'גשש בלש פותר את תעלומת האותיות', '#2E6FC4', '#F0A33A', N('bli', 'he')),
  S('dudley', 'רגע עם דודלי', K, 1976, 'רגע, דודלי והרבה שאלות', '#2F8F5B', '#8CC4E8', N('dud', 'he')),
  S('inyan', 'עניין של זמן', K, 1992, 'החיים בתיכון, בלי הנחות', '#B23A7C', '#F0A33A', N('iny', 'he'), 12),
- S('zombit', 'זומביט', K, 1993, 'מחשבים, גאדג\'טים וקיציס הצעיר', '#45545C', '#7BE0A8', N('zom', 'he'), 0, 1),
+ S('zombit', 'זומביט', K, 1993, 'מחשבים, גאדג\'טים וקיציס הצעיר', '#45545C', '#7BE0A8', N('zom', 'he')),
  S('krovim', 'קרובים קרובים', I, 1983, 'משפחה אחת, בניין אחד, אין פרטיות', '#C93F2B', '#F7D27A', N('kro', 'he')),
  S('zehuze', 'זהו זה', I, 1978, 'מוני, אבי, שלמה, דובל\'ה וגידי', '#2E6FC4', '#F7D27A', N('zeh', 'he')),
  S('shemesh', 'שמש', I, 1997, 'בית קפה, שכונה וצביקה הדר', '#D9822B', '#F7D27A', N('she', 'he'), 8),
  S('cameri', 'החמישייה הקאמרית', I, 1993, 'מערכונים שלא דומים לכלום', '#B23A7C', '#8CC4E8', N('cam', 'he'), 12),
  S('fisfusim', 'פספוסים', I, 1988, 'יגאל שילון תפס את כולם', '#2F8F5B', '#F0A33A', N('pis', 'he')),
- S('kitzis', 'חלומות בהקיציס', I, 1999, 'קיציס, טל פרידמן וז׳ילבר התנין', '#2E6FC4', '#F2A5C4', N('kit', 'he'), 12, 1),
+ S('kitzis', 'חלומות בהקיציס', I, 1999, 'קיציס, טל פרידמן וז׳ילבר התנין', '#2E6FC4', '#F2A5C4', N('kit', 'he'), 12),
  S('bean', 'מיסטר בין', F, 1990, 'איש אחד, דובי אחד, אפס מילים', '#7A4A2B', '#F0A33A', N('bea', 'en')),
  S('jumpstreet', "רחוב ג'אמפ 21", F, 1987, 'שוטרים צעירים סמויים בתיכון', '#2E6FC4', '#F2A5C4', N('jum', 'en'), 12),
  S('poirot', 'פוארו', F, 1989, 'השפם, התאים האפורים והרוצח', '#45545C', '#F7D27A', N('poi', 'en'), 12),
@@ -69,6 +73,7 @@ cat = [
  S('bennyhill', 'בני היל', F, 1969, 'רודפים אחריו, מהר ובמוזיקה', '#D9822B', '#8CC4E8', N('ben', 'en'), 16),
  S('fawlty', 'מלון פולטי', F, 1975, 'השירות הכי גרוע באנגליה', '#B23A7C', '#F7D27A', N('faw', 'en'), 8),
 ]
+assert set(PART) <= {s['id'] for s in cat}
 ids = [v for s in cat for l in s['langs'].values() for _, v in l]
 assert all(len(v) == 11 for v in ids) and len(ids) == len(set(ids)), 'bad or repeated video id'
 with open(os.path.join(ROOT, 'web', 'catalog.js'), 'w', encoding='utf-8') as f:

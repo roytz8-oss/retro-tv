@@ -120,3 +120,7 @@ button{font:500 32px Rubik,Arial,sans-serif;color:inherit;border:0;cursor:pointe
 .grid .ep.seen .two-l{max-width:calc(100% - 78px)}
 .strip .kind~bdi{display:inline!important}
 .strip .kind:after{content:": "}
+.label em{text-align:center;line-height:28px}
+.shelf .label em small,.hits .label em small{display:block;font:700 24px/28px Rubik;color:#A33320}
+.mid .label em small{display:inline;margin-right:14px;font:700 26px Rubik;color:#A33320}
+.mid .tape .label b{min-width:0;overflow:hidden}.mid .tape .label small{overflow:hidden;text-overflow:ellipsis}
