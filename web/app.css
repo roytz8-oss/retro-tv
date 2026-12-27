@@ -124,3 +124,7 @@ button{font:500 32px Rubik,Arial,sans-serif;color:inherit;border:0;cursor:pointe
 .shelf .label em small,.hits .label em small{display:block;font:700 24px/28px Rubik;color:#A33320}
 .mid .label em small{display:inline;margin-right:14px;font:700 26px Rubik;color:#A33320}
 .mid .tape .label b{min-width:0;overflow:hidden}.mid .tape .label small{overflow:hidden;text-overflow:ellipsis}
+.shelf.long{height:838px}
+.hint{position:absolute;right:80px;width:616px;bottom:16px;height:56px;display:flex;justify-content:center;align-items:center;gap:40px;font:500 30px Rubik;color:var(--paper)}
+.hint b{font-weight:500;cursor:pointer}
+.top .grp small{font-size:.8em;opacity:.65;margin-right:4px}

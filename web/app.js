@@ -67,15 +67,32 @@ function setFocus(k) {
 }
 function paint() {
   $$('.f', app).forEach((e) => e.classList.remove('f'));
+  setTimeout(hint);
   const el = cur(); if (!el) return;
   el.classList.add('f');
   const box = el.closest('[data-scroll]');
   if (box) {
     const inner = box.firstElementChild, row = el.closest('.row') || el;
     const max = Math.max(0, inner.offsetHeight - box.offsetHeight);
-    inner.style.transform = `translateY(${-Math.min(max, Math.max(0, row.offsetTop - box.offsetHeight * 0.4))}px)`;
+    const y = Math.min(max, Math.max(0, row.offsetTop - box.offsetHeight * 0.4));
+    inner.style.transform = `translateY(${-y}px)`;
   }
 }
+/* Say how many tapes are above and below the visible part of the shelf. */
+function hint() {
+  const box = $('.shelf', app), h = $('.hint', app); if (!box || !h) return;
+  const y = -(parseFloat((box.firstElementChild.style.transform.match(/-?[\d.]+/) || [0])[0]));
+  const t = $$('.tape', box), up = t.filter((e) => e.offsetTop + e.offsetHeight / 2 < y).length, down = t.filter((e) => e.offsetTop + e.offsetHeight / 2 > y + box.offsetHeight).length;
+  h.innerHTML = (down ? `<b data-step="6">▼ עוד ${down} למטה</b>` : '') + (up ? `<b data-step="-6">▲ ${up} למעלה</b>` : '');
+}
+/* Mouse only: wheel over the shelf, or a click on the hint. */
+function step(n) {
+  const k = $$('.shelf .tape', app).map((e) => e.dataset.k); if (!k.length) return;
+  setFocus(k[Math.max(0, Math.min(k.length - 1, k.indexOf('s:' + ui.sel) + n))]);
+}
+let wheeled = 0;
+addEventListener('wheel', (e) => { if (screen !== 'home' || !e.target.closest('.shelf,.hint') || Date.now() - wheeled < 90) return; wheeled = Date.now(); step(e.deltaY > 0 ? 1 : -1); }, { passive: true });
+addEventListener('click', (e) => { const h = e.target.closest?.('[data-step]'); if (h) step(+h.dataset.step); });
 function ok() { const f = acts[focusKey]; if (f) f(); }
 /* Nearest button in the direction pressed; data-left="key" and so on override it. */
 function move(dir) {
@@ -122,12 +139,12 @@ const SCREENS = {
       const list = this.list(), series = list.filter((s) => s.id);
       if (!series.some((s) => s.id === ui.sel)) ui.sel = series[0]?.id;
       const s = BY[ui.sel], filtered = db.filter.lang !== 'all' || db.filter.age < 99;
-      let h = `<div class="top"><div class="grp">${cats.map((c) => b('cat' + CATS.indexOf(c), c, () => { ui.cat = c; ui.sel = null; draw(); }, 'btn' + (c === ui.cat ? ' on' : ''), s ? `data-down="s:${s.id}"` : '')).join('')}</div><div class="grp">`
+      let h = `<div class="top"><div class="grp">${cats.map((c) => b('cat' + CATS.indexOf(c), `${c} <small>${shown().filter((x) => x.cat === c).length}</small>`, () => { ui.cat = c; ui.sel = null; draw(); }, 'btn' + (c === ui.cat ? ' on' : ''), s ? `data-down="s:${s.id}"` : '')).join('')}</div><div class="grp">`
         + b('filter', filtered ? 'סינון פעיל' : 'סינון', () => show('filter'), 'btn' + (filtered ? ' on' : ''), 'data-down="play"') + b('search', 'חיפוש', () => show('search'), 'btn', 'data-down="play"')
         + b('surprise', 'הפתעה', () => surprise(), 'btn red', 'data-down="play"') + b('parents', 'להורים', () => { ui.pin = ''; show('pin'); }, 'btn', 'data-down="play"') + '</div></div>';
       if (!s) return h + '<div class="mid" style="top:200px"><p>אין סדרות שמתאימות לסינון הזה.</p></div>';
       const p = prog(s), e = eps(s), multi = Object.keys(s.langs).length > 1 && db.filter.lang === 'all', near = e.slice(0, 1) && [0, 1, 2, 3].map((k) => p.i + k).filter((j) => j < e.length);
-      h += `<div class="shelf" data-scroll><div>${list.map((x) => x.head ? `<div class="head">${x.head}</div>` : b('s:' + x.id, tape(x), () => openSeries(x), 'tape' + (x.id === s.id ? ' sel' : ''), 'data-left="play"' + (x === series[0] ? ` data-up="cat${CATS.indexOf(ui.cat)}"` : ''))).join('')}</div></div>`;
+      h += `<div class="hint"></div><div class="shelf${series.length > 7 ? ' long' : ''}" data-scroll><div>${list.map((x) => x.head ? `<div class="head">${x.head}</div>` : b('s:' + x.id, tape(x), () => openSeries(x), 'tape' + (x.id === s.id ? ' sel' : ''), 'data-left="play"' + (x === series[0] ? ` data-up="cat${CATS.indexOf(ui.cat)}"` : ''))).join('')}</div></div>`;
       const back = `data-right="s:${s.id}"`;
       h += `<div class="tv"><div class="glass"><img src="${thumb(e[p.i][1], 'hq')}" alt=""><div><h1 class="${s.name.length > 12 ? 'l' : s.name.length > 6 ? 'm' : ''}">${esc(s.name)}</h1><p>${s.year ? s.year + ' · ' : ''}${LANG[langOf(s)]} · ${count(s)}<br>${esc(s.desc)}</p></div></div>
         <div class="vcr"><div class="slot"><div><i style="background:${s.c1}"></i>${esc(s.name)} · ${p.fresh ? 'עוד לא התחלנו' : 'עצרנו ב' + (/^(פרק|עונה) /.test(e[p.i][0]) ? '' : '־') + esc(short(e[p.i][0]))}</div></div><div class="clock" data-clock></div></div></div>`;
