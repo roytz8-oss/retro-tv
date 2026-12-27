@@ -4,7 +4,7 @@ const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [..
 const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const app = $('#app'), stage = $('#stage');
 const BY = Object.fromEntries(CATALOG.map((s) => [s.id, s]));
-const LANG = { he: 'עברית', en: 'אנגלית', ja: 'יפנית' };
+const LANG = { he: 'עברית', en: 'אנגלית', ja: 'יפנית', fr: 'צרפתית' };
 const CATS = [...new Set(CATALOG.map((s) => s.cat))];
 const PER = 20;
 
@@ -27,7 +27,9 @@ const langOf = (s) => {
 const eps = (s, l = langOf(s)) => s.langs[l];
 const partial = (s) => s.part.includes(langOf(s));
 const count = (s) => {
-  const e = eps(s), cut = e.filter((x) => x[0].startsWith('קטע: ')).length;
+  const e = eps(s), cut = e.filter((x) => x[0].startsWith('קטע: ')).length, mix = e.filter((x) => x[0].startsWith('לקט: ')).length, run = e[e.length - 1][0].match(/^פרקים \d+ עד (\d+)$/);
+  if (run) return `${run[1]} פרקים ב־${e.length} סרטונים ארוכים`;
+  if (mix) return `${e.length - mix} פרקים ו־${mix} לקטים`;
   return cut ? `${e.length - cut} תוכניות ו־${cut} קטעים` : e.filter((x) => !/^פרק \d+, חלק ב$/.test(x[0])).length + ' פרקים' + (partial(s) ? ' (לא הכול)' : '');
 };
 const pkey = (s, l = langOf(s)) => s.id + ':' + l;
@@ -36,7 +38,7 @@ const tag = (s) => { const k = Object.keys(s.langs); return k.length === 1 ? LAN
 const thumb = (v, q = 'mq') => 'https://i.ytimg.com/vi/' + v + '/' + q + 'default.jpg';
 const firstGood = (s, i) => { const e = eps(s); for (let k = 0; k < e.length; k++) { const j = (i + k) % e.length; if (!db.bad[e[j][1]]) return j; } return i; };
 const short = (n) => (/^(פרק|עונה) \d/.test(n) ? n.split(': ')[0] : n);
-const epName = (n) => { const k = /^(תוכנית|קטע): /.test(n), a = k ? n.split(': ')[0] : short(n), t = n.slice(a.length + 2); return t ? `<small${k ? ' class="kind"' : ''}>${esc(a)}</small><bdi dir="auto">${esc(t)}</bdi>` : `<bdi class="two-l" dir="auto">${esc(n)}</bdi>`; };
+const epName = (n) => { const k = /^(תוכנית|קטע|לקט|ספיישל): /.test(n), a = k ? n.split(': ')[0] : short(n), t = n.slice(a.length + 2); return t ? `<small${k ? ' class="kind"' : ''}>${esc(a)}</small><bdi dir="auto">${esc(t)}</bdi>` : `<bdi class="two-l" dir="auto">${esc(n)}</bdi>`; };
 const contText = (s) => { const p = prog(s); return (p.fresh ? 'לצפות: ' : 'להמשיך: ') + short(eps(s)[p.i][0]); };
 
 /* ---------- drawing and focus ---------- */

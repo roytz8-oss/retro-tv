@@ -23,7 +23,7 @@ def titled(key, titles):
 # YouTube translated these two titles, but the videos themselves are the English ones.
 raw['moomHe'] = raw['moomHe'].replace('56.KsCZPdRNQJk', '56a.1hpMg2pr7P4.56b.NZT_74iFOH4').replace('60.rFtV_3C_Nc4.', '')
 # Languages in which many episodes of a series are missing; the app marks them as partial.
-PART = {'zombit': ['he'], 'kitzis': ['he'], 'cameri': ['he'], 'zehuze': ['he'], 'fisfusim': ['he'], 'fawlty': ['en'], 'highlander': ['en'],
+PART = {'shoes': ['he'], 'tripods': ['en'], 'blackadder': ['en'], 'comedystore': ['he'], 'zombit': ['he'], 'kitzis': ['he'], 'cameri': ['he'], 'zehuze': ['he'], 'fisfusim': ['he'], 'fawlty': ['en'], 'highlander': ['en'],
         'bennyhill': ['en'], 'tmnt': ['he', 'en'], 'sesame': ['he', 'en'], 'rangers': ['he', 'en'], 'cats': ['he', 'en'],
         'maya': ['he'], 'transformers': ['he'], 'dennis': ['en']}
 def S(id, name, cat, year, desc, c1, c2, langs, age=0):
@@ -50,6 +50,8 @@ cat = [
  S('alice', 'עליסה בארץ הפלאות', C, 1983, 'נופלים למחילה ופוגשים מלכה', '#2E6FC4', '#F2A5C4', N('ali', 'he', 'en')),
  S('transformers', 'רובוטריקים', C, 1984, 'יותר ממה שנראה לעין', '#C93F2B', '#8CC4E8', N('tf', 'he', 'en')),
  S('taotao', 'טאו טאו', C, 1983, 'פנדה קטן ואמא שמספרת סיפורים', '#2F8F5B', '#F2A5C4', N('tao', 'he')),
+ S('shoes', 'הנעלולים', C, 1987, 'כשהסנדלר הולך הביתה, הנעליים קמות', '#7A4A2B', '#F2A5C4', N('sho', 'he', 'en')),
+ S('gold', 'ערי הזהב הנסתרות', C, 1982, 'אסטבן, הקונדור הגדול ושבע ערי זהב', '#D9822B', '#F7D27A', N('gol', 'fr', 'en')),
  S('sesame', 'רחוב סומסום', K, 0, 'הרחוב שכולם מכירים', '#2F8F5B', '#F7D27A', {'he': titled('sesHe', SES_HE), 'en': titled('sesEn', raw['titles'].split('|'))}),
  S('fraggle', 'פראגל רוק', K, 1983, 'עולם שלם מתחת לרצפה', '#B23A7C', '#8CC4E8', {'en': seasons('frag')}),
  S('storyteller', 'סיפורי עמים', K, 1988, 'מספר אחד, כלב ואגדה ישנה', '#D9822B', '#8CC4E8', {'en': titled('story', STORY)}, 8),
@@ -65,6 +67,7 @@ cat = [
  S('cameri', 'החמישייה הקאמרית', I, 1993, 'מערכונים שלא דומים לכלום', '#B23A7C', '#8CC4E8', N('cam', 'he'), 12),
  S('fisfusim', 'פספוסים', I, 1988, 'יגאל שילון תפס את כולם', '#2F8F5B', '#F0A33A', N('pis', 'he')),
  S('kitzis', 'חלומות בהקיציס', I, 1999, 'קיציס, טל פרידמן וז׳ילבר התנין', '#2E6FC4', '#F2A5C4', N('kit', 'he'), 12),
+ S('comedystore', 'הקומדי סטור', I, 1994, 'חבורה אחת, במה אחת, אפס מעצורים', '#45545C', '#F0A33A', N('com', 'he'), 8),
  S('bean', 'מיסטר בין', F, 1990, 'איש אחד, דובי אחד, אפס מילים', '#7A4A2B', '#F0A33A', N('bea', 'en')),
  S('jumpstreet', "רחוב ג'אמפ 21", F, 1987, 'שוטרים צעירים סמויים בתיכון', '#2E6FC4', '#F2A5C4', N('jum', 'en'), 12),
  S('poirot', 'פוארו', F, 1989, 'השפם, התאים האפורים והרוצח', '#45545C', '#F7D27A', N('poi', 'en'), 12),
@@ -72,6 +75,10 @@ cat = [
  S('highlander', 'איש הנצח', F, 1992, 'בסוף יכול להישאר רק אחד', '#C93F2B', '#8CC4E8', N('hig', 'en'), 12),
  S('bennyhill', 'בני היל', F, 1969, 'רודפים אחריו, מהר ובמוזיקה', '#D9822B', '#8CC4E8', N('ben', 'en'), 16),
  S('fawlty', 'מלון פולטי', F, 1975, 'השירות הכי גרוע באנגליה', '#B23A7C', '#F7D27A', N('faw', 'en'), 8),
+ S('sherlock', 'שרלוק הולמס', F, 1984, 'ג\'רמי ברט ברחוב בייקר 221ב', '#45545C', '#F0A33A', N('brt', 'en'), 12),
+ S('sherwood', 'רובין משרווד', F, 1984, 'קשת, חבורה ויער עם קסם אפל', '#2F8F5B', '#F0A33A', N('rob', 'en'), 8),
+ S('tripods', 'תלת רגל', F, 1984, 'מכונות ענק שולטות בעולם, ושלושה בורחים', '#2E6FC4', '#8CC4E8', N('tri', 'en'), 8),
+ S('blackadder', 'הפתן השחור', F, 1983, 'רואן אטקינסון לפני מיסטר בין', '#C93F2B', '#F0A33A', N('bla', 'en'), 12),
 ]
 assert set(PART) <= {s['id'] for s in cat}
 ids = [v for s in cat for l in s['langs'].values() for _, v in l]
