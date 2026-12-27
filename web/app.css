@@ -118,3 +118,5 @@ button{font:500 32px Rubik,Arial,sans-serif;color:inherit;border:0;cursor:pointe
 .grid .ep small~bdi{width:100%;order:2;white-space:nowrap;text-overflow:ellipsis}
 .grid .ep .two-l{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;max-width:100%}
 .grid .ep.seen .two-l{max-width:calc(100% - 78px)}
+.strip .kind~bdi{display:inline!important}
+.strip .kind:after{content:": "}

@@ -25,14 +25,17 @@ const langOf = (s) => {
   return s.langs[db.lang[s.id]] ? db.lang[s.id] : Object.keys(s.langs)[0];
 };
 const eps = (s, l = langOf(s)) => s.langs[l];
-const count = (s) => eps(s).filter((e) => !/^פרק \d+, חלק ב$/.test(e[0])).length + ' פרקים';
+const count = (s) => {
+  const e = eps(s), cut = e.filter((x) => x[0].startsWith('קטע: ')).length;
+  return cut ? `${e.length - cut} תוכניות ו־${cut} קטעים` : e.filter((x) => !/^פרק \d+, חלק ב$/.test(x[0])).length + ' פרקים' + (s.part ? ' (לא הכול)' : '');
+};
 const pkey = (s, l = langOf(s)) => s.id + ':' + l;
 const prog = (s) => { const p = db.prog[pkey(s)]; return p && p.i < eps(s).length ? p : { i: 0, t: 0, fresh: true }; };
 const tag = (s) => { const k = Object.keys(s.langs); return k.length === 1 ? LANG[k[0]] : k.length > 2 ? k.length + ' שפות' : k.map((x) => LANG[x].slice(0, 2)).join(' + '); };
 const thumb = (v, q = 'mq') => 'https://i.ytimg.com/vi/' + v + '/' + q + 'default.jpg';
 const firstGood = (s, i) => { const e = eps(s); for (let k = 0; k < e.length; k++) { const j = (i + k) % e.length; if (!db.bad[e[j][1]]) return j; } return i; };
 const short = (n) => (/^(פרק|עונה) \d/.test(n) ? n.split(': ')[0] : n);
-const epName = (n) => { const a = short(n), t = n.slice(a.length + 2); return t ? `<small>${esc(a)}</small><bdi dir="auto">${esc(t)}</bdi>` : `<bdi class="two-l" dir="auto">${esc(n)}</bdi>`; };
+const epName = (n) => { const k = /^(תוכנית|קטע): /.test(n), a = k ? n.split(': ')[0] : short(n), t = n.slice(a.length + 2); return t ? `<small${k ? ' class="kind"' : ''}>${esc(a)}</small><bdi dir="auto">${esc(t)}</bdi>` : `<bdi class="two-l" dir="auto">${esc(n)}</bdi>`; };
 const contText = (s) => { const p = prog(s); return (p.fresh ? 'לצפות: ' : 'להמשיך: ') + short(eps(s)[p.i][0]); };
 
 /* ---------- drawing and focus ---------- */
@@ -95,7 +98,7 @@ function move(dir) {
 }
 function tick() { const d = new Date(), t = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); $$('[data-clock]', app).forEach((c) => { c.textContent = t; }); }
 setInterval(tick, 5000);
-const tape = (s, extra = '') => `<span class="label"><i style="background:${s.c1};border-color:${s.c2}"></i><b${s.name.length > 14 && ageOf(s) ? ' class="tight"' : ''}>${esc(s.name)}</b><em>${tag(s)}</em>${ageOf(s) ? `<u dir="ltr">${ageOf(s)}+</u>` : ''}</span><span class="ridge"></span>${extra}`;
+const tape = (s, extra = '') => `<span class="label"><i style="background:${s.c1};border-color:${s.c2}"></i><b${s.name.length > (s.part ? 11 : 14) && ageOf(s) ? ' class="tight"' : ''}>${esc(s.name)}</b><em>${s.part ? 'חלקי' : tag(s)}</em>${ageOf(s) ? `<u dir="ltr">${ageOf(s)}+</u>` : ''}</span><span class="ridge"></span>${extra}`;
 const epCard = (s, j, key, fn) => {
   const [name, v] = eps(s)[j], p = prog(s), here = !p.fresh && p.i === j;
   return b(key, `<img src="${thumb(v)}" alt="" loading="lazy"><span>${epName(name)}</span>${here ? '<mark>כאן עצרתם</mark>' : ''}`, fn, 'ep' + (db.seen[v] && !here ? ' seen' : ''));
@@ -145,7 +148,7 @@ const SCREENS = {
         ${b('play', esc(contText(s)), () => play(s, p.i, 'series'), 'btn main')}
         ${multi ? b('lang', 'שפה: ' + LANG[langOf(s)], () => { nextLang(s); ui.page = Math.floor(prog(s).i / PER); draw(); }, 'btn small') : ''}
         <div class="two">${b('fav', db.fav.includes(s.id) ? 'במועדפים' : 'למועדפים', () => { toggle(db.fav, s.id); draw(); }, 'btn' + (db.fav.includes(s.id) ? ' on' : ''))}${b('rnd', 'בהפתעה', () => surprise(s))}</div>
-        ${pages > 1 ? `<div class="two bottom">${Array.from({ length: pages }, (_, i) => b('p' + i, `${i * PER + 1} עד ${Math.min(e.length, (i + 1) * PER)}`, () => { ui.page = i; draw(); }, 'btn' + (i === ui.page ? ' on' : ''))).join('')}</div>` : ''}</div>
+        ${pages > 1 ? `<div class="two bottom">${pageList(pages).map(([i, t]) => b((t ? 'j' : 'p') + i, t || `${i * PER + 1} עד ${Math.min(e.length, (i + 1) * PER)}`, () => { ui.page = i; if (t) focusKey = 'p' + i; draw(); }, 'btn' + (i === ui.page && !t ? ' on' : ''))).join('')}</div>` : ''}</div>
         <div class="grid">${e.slice(from, from + PER).map((_, k) => epCard(s, from + k, 'e' + (from + k), () => play(s, from + k, 'series'))).join('')}</div>`;
     },
     first: () => 'play',
@@ -231,6 +234,12 @@ const SCREENS = {
     first: () => 't' + ordered()[0].id, back() { show('home', {}, 'parents'); return true; }
   }
 };
+// Long series: six page buttons around the current page, plus the first and the last.
+function pageList(n) {
+  if (n <= 8) return Array.from({ length: n }, (_, i) => [i]);
+  const from = Math.max(0, Math.min(ui.page - 2, n - 6));
+  return [...Array.from({ length: 6 }, (_, i) => [from + i]), [0, 'להתחלה'], [n - 1, 'לסוף']];
+}
 function openSeries(s) { ui.page = Math.floor(prog(s).i / PER); show('series', { id: s.id }); }
 function nextLang(s) { const k = Object.keys(s.langs); db.lang[s.id] = k[(k.indexOf(langOf(s)) + 1) % k.length]; save(); }
 function leave(id, from) { if (from === 'series') { ui.page = Math.floor(prog(BY[id]).i / PER); show('series', { id }, 'e' + prog(BY[id]).i); } else show('home', {}, 's:' + id); }
