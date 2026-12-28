@@ -32,7 +32,7 @@ const partial = (s) => s.part.includes(langOf(s));
 const count = (s) => {
   const e = eps(s), cut = e.filter((x) => x[0].startsWith('קטע: ')).length, mix = e.filter((x) => x[0].startsWith('לקט: ')).length, run = e[e.length - 1][0].match(/^פרקים \d+ עד (\d+)$/);
   if (run) return `${run[1]} פרקים ב־${e.length} סרטונים ארוכים`;
-  if (mix) return `${e.length - mix} פרקים ו־${mix} לקטים`;
+  if (mix) return mix === e.length ? `${mix} לקטים` : `${e.length - mix} פרקים ו־${mix} לקטים`;
   return cut ? `${e.length - cut} תוכניות ו־${cut} קטעים` : e.filter((x) => !/^פרק \d+, חלק ב$/.test(x[0])).length + ' פרקים' + (partial(s) ? ' (לא הכול)' : '');
 };
 const pkey = (s, l = langOf(s)) => s.id + ':' + l;
@@ -293,7 +293,7 @@ function play(s, i, from, single = false) {
     stage.innerHTML = '<div id="yt"></div>';
     player = new YT.Player('yt', {
       width: '100%', height: '100%', videoId: v,
-      playerVars: { autoplay: 1, controls: 0, rel: 0, playsinline: 1, iv_load_policy: 3, hl: 'he', start, origin: location.origin },
+      playerVars: { autoplay: 1, controls: 0, rel: 0, playsinline: 1, iv_load_policy: 3, hl: langOf(s), start, origin: location.origin },
       events: {
         onReady: (e) => { e.target.playVideo(); if (!passKeys) window.focus(); },
         onStateChange: (e) => { if (e.data === 0 && now && now.v === v && atEnd()) finish(); },

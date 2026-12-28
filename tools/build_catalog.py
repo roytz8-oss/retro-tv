@@ -23,7 +23,7 @@ def titled(key, titles):
 # YouTube translated these two titles, but the videos themselves are the English ones.
 raw['moomHe'] = raw['moomHe'].replace('56.KsCZPdRNQJk', '56a.1hpMg2pr7P4.56b.NZT_74iFOH4').replace('60.rFtV_3C_Nc4.', '')
 # Languages in which many episodes of a series are missing; the app marks them as partial.
-PART = {'shoes': ['he'], 'tripods': ['en'], 'blackadder': ['en'], 'comedystore': ['he'], 'zombit': ['he'], 'kitzis': ['he'], 'cameri': ['he'], 'zehuze': ['he'], 'fisfusim': ['he'], 'fawlty': ['en'], 'highlander': ['en'],
+PART = {'binba': ['en'], 'flyinghouse': ['en'], 'shoes': ['he'], 'tripods': ['en'], 'blackadder': ['en'], 'comedystore': ['he'], 'zombit': ['he'], 'kitzis': ['he'], 'cameri': ['he'], 'zehuze': ['he'], 'fisfusim': ['he'], 'fawlty': ['en'], 'highlander': ['en'],
         'bennyhill': ['en'], 'tmnt': ['he', 'en'], 'sesame': ['he', 'en'], 'rangers': ['he', 'en'], 'cats': ['he', 'en'],
         'maya': ['he'], 'transformers': ['he'], 'dennis': ['en']}
 def S(id, name, cat, year, desc, c1, c2, langs, age=0):
@@ -50,6 +50,10 @@ cat = [
  S('alice', 'עליסה בארץ הפלאות', C, 1983, 'נופלים למחילה ופוגשים מלכה', '#2E6FC4', '#F2A5C4', N('ali', 'he', 'en')),
  S('transformers', 'רובוטריקים', C, 1984, 'יותר ממה שנראה לעין', '#C93F2B', '#8CC4E8', N('tf', 'he', 'en')),
  S('taotao', 'טאו טאו', C, 1983, 'פנדה קטן ואמא שמספרת סיפורים', '#2F8F5B', '#F2A5C4', N('tao', 'he')),
+ S('binba', 'היי בינבה', C, 1985, 'מכונית צהובה שבקעה מביצה ומחפשת את אמא', '#D9822B', '#F7D27A', N('bin', 'he', 'en')),
+ S('superbook', 'סופרבוק', C, 1981, 'ספר אחד שמחזיר אותם לימי התנ"ך', '#2E6FC4', '#F0A33A', N('sup', 'en')),
+ S('flyinghouse', 'הבית המעופף', C, 1982, 'בית שהוא מכונת זמן, ורובוט בפנים', '#C93F2B', '#8CC4E8', N('fly', 'en')),
+ S('man', 'היה היה: האדם', C, 1978, 'מבריאת העולם ועד המחר, עם הזקן והשעון', '#2F8F5B', '#F7D27A', N('man', 'he', 'en')),
  S('shoes', 'הנעלולים', C, 1987, 'כשהסנדלר הולך הביתה, הנעליים קמות', '#7A4A2B', '#F2A5C4', N('sho', 'he', 'en')),
  S('gold', 'ערי הזהב הנסתרות', C, 1982, 'אסטבן, הקונדור הגדול ושבע ערי זהב', '#D9822B', '#F7D27A', N('gol', 'fr', 'en')),
  S('sesame', 'רחוב סומסום', K, 0, 'הרחוב שכולם מכירים', '#2F8F5B', '#F7D27A', {'he': titled('sesHe', SES_HE), 'en': titled('sesEn', raw['titles'].split('|'))}),
