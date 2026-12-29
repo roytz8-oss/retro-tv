@@ -1,0 +1,13 @@
+<!doctype html><html lang="he" dir="rtl"><meta charset="utf-8"><title>בדיקת סרטונים</title>
+<style>body{font:16px sans-serif}iframe{width:200px;height:120px}</style>
+<!-- Tries every video of the series in ?s=id,id with a muted player and lists the ones YouTube refuses. -->
+<h1 id="o">בודק</h1><pre id="b" dir="ltr"></pre><div id="p"></div>
+<script src="catalog.js"></script><script>
+const want=(new URLSearchParams(location.search).get('s')||'').split(','),q=[],bad=[];let ok=0,slow=0,total=0;
+for(const s of CATALOG)if(want.includes(s.id))for(const l in s.langs)for(const [t,v] of s.langs[l])q.push([s.id+' '+l+' '+t,v]);
+total=q.length;
+const say=()=>{const d=ok+bad.length;document.getElementById('o').textContent=(d>=total?'סיום':'בודק')+': '+ok+' תקינים, '+bad.length+' בעייתיים, מתוך '+total;document.getElementById('b').textContent=bad.join('\n')};
+function onYouTubeIframeAPIReady(){for(let i=0;i<4;i++){const d=document.createElement('div');d.id='y'+i;document.getElementById('p').append(d);let cur,tm;
+const next=(r)=>{clearTimeout(tm);if(cur){r?bad.push(cur[0]+' '+cur[1]+' '+r):ok++;say()}cur=q.shift();if(!cur)return;pl.loadVideoById(cur[1]);tm=setTimeout(()=>next('timeout'),20000)};
+const pl=new YT.Player(d.id,{playerVars:{playsinline:1,origin:location.origin},events:{onReady(){pl.mute();next()},onError(e){next('error '+e.data)},onStateChange(e){if(e.data===1&&cur&&(pl.getVideoData().video_id===cur[1]))next()}}})}}
+say();</script><script src="https://www.youtube.com/iframe_api"></script></html>
