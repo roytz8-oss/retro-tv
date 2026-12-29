@@ -19,13 +19,16 @@ const toggle = (list, v) => { const i = list.indexOf(v); i < 0 ? list.push(v) : 
 const ageOf = (s) => db.age[s.id] ?? s.age;
 // Alphabetical inside each shelf, unless the parents screen set another order. An order saved before this rule is dropped once.
 if (!db.abc) { db.order = []; db.abc = 1; }
+// Until v13 a language filter hid the language button, so a filter left on looked like missing Hebrew. It is cleared once.
+if (!db.v13) { db.filter.lang = 'all'; db.lang = {}; db.v13 = 1; save(); }
 const ABC = [...CATALOG].sort((a, b) => CATS.indexOf(a.cat) - CATS.indexOf(b.cat) || a.name.localeCompare(b.name, 'he')).map((s) => s.id);
 const ordered = () => { const at = (s) => { const i = db.order.indexOf(s.id); return i < 0 ? 1000 + ABC.indexOf(s.id) : i; }; return [...CATALOG].sort((a, b) => at(a) - at(b)); };
 const passes = (s) => !db.hidden.includes(s.id) && ageOf(s) <= db.filter.age && (db.filter.lang === 'all' || s.langs[db.filter.lang]);
 const shown = () => ordered().filter(passes);
 const langOf = (s) => {
-  if (db.filter.lang !== 'all' && s.langs[db.filter.lang]) return db.filter.lang;
-  return s.langs[db.lang[s.id]] ? db.lang[s.id] : Object.keys(s.langs)[0];
+  // The language picked on the series itself wins; the filter only sets where a series starts.
+  if (s.langs[db.lang[s.id]]) return db.lang[s.id];
+  return s.langs[db.filter.lang] ? db.filter.lang : Object.keys(s.langs)[0];
 };
 const eps = (s, l = langOf(s)) => s.langs[l];
 const partial = (s) => s.part.includes(langOf(s));
@@ -145,10 +148,10 @@ const SCREENS = {
       if (!series.some((s) => s.id === ui.sel)) ui.sel = series[0]?.id;
       const s = BY[ui.sel], filtered = db.filter.lang !== 'all' || db.filter.age < 99;
       let h = `<div class="top"><div class="grp">${cats.map((c) => b('cat' + CATS.indexOf(c), `${c} <small>${shown().filter((x) => x.cat === c).length}</small>`, () => { ui.cat = c; ui.sel = null; draw(); }, 'btn' + (c === ui.cat ? ' on' : ''), s ? `data-down="s:${s.id}"` : '')).join('')}</div><div class="grp">`
-        + b('filter', filtered ? 'סינון פעיל' : 'סינון', () => show('filter'), 'btn' + (filtered ? ' on' : ''), 'data-down="play"') + b('search', 'חיפוש', () => show('search'), 'btn', 'data-down="play"')
+        + b('filter', db.filter.lang !== 'all' ? 'סינון: ' + LANG[db.filter.lang] : filtered ? 'סינון פעיל' : 'סינון', () => show('filter'), 'btn' + (filtered ? ' on' : ''), 'data-down="play"') + b('search', 'חיפוש', () => show('search'), 'btn', 'data-down="play"')
         + b('surprise', 'הפתעה', () => surprise(), 'btn red', 'data-down="play"') + b('parents', 'להורים', () => { ui.pin = ''; show('pin'); }, 'btn', 'data-down="play"') + '</div></div>';
       if (!s) return h + '<div class="mid" style="top:200px"><p>אין סדרות שמתאימות לסינון הזה.</p></div>';
-      const p = prog(s), e = eps(s), multi = Object.keys(s.langs).length > 1 && db.filter.lang === 'all', near = e.slice(0, 1) && [0, 1, 2, 3].map((k) => p.i + k).filter((j) => j < e.length);
+      const p = prog(s), e = eps(s), multi = Object.keys(s.langs).length > 1, near = e.slice(0, 1) && [0, 1, 2, 3].map((k) => p.i + k).filter((j) => j < e.length);
       h += `<div class="hint"></div><div class="shelf${series.length > 7 ? ' long' : ''}" data-scroll><div>${list.map((x) => x.head ? `<div class="head">${x.head}</div>` : b('s:' + x.id, tape(x), () => openSeries(x), 'tape' + (x.id === s.id ? ' sel' : ''), 'data-left="play"' + (x === series[0] ? ` data-up="cat${CATS.indexOf(ui.cat)}"` : ''))).join('')}</div></div>`;
       const back = `data-right="s:${s.id}"`;
       h += `<div class="tv"><div class="glass"><img src="${thumb(e[p.i][1], 'hq')}" alt=""><div><h1 class="${s.name.length > 12 ? 'l' : s.name.length > 6 ? 'm' : ''}">${esc(s.name)}</h1><p>${s.year ? s.year + ' · ' : ''}${LANG[langOf(s)]} · ${count(s)}<br>${esc(s.desc)}</p></div></div>
@@ -165,7 +168,7 @@ const SCREENS = {
   series: {
     html() {
       const s = BY[arg.id], e = eps(s), p = prog(s), pages = Math.ceil(e.length / PER), from = ui.page * PER;
-      const multi = Object.keys(s.langs).length > 1 && db.filter.lang === 'all';
+      const multi = Object.keys(s.langs).length > 1;
       return `<div class="side">${b('home', 'חזרה למדף', () => this.back())}
         <h1 class="${s.name.length > 9 ? 'l' : ''}">${esc(s.name)}</h1><p class="soft">${s.year ? s.year + ' · ' : ''}${LANG[langOf(s)]} · ${count(s)}</p><p>${esc(s.desc)}</p>
         ${b('play', esc(contText(s)), () => play(s, p.i, 'series'), 'btn main')}
@@ -197,9 +200,9 @@ const SCREENS = {
   },
   filter: {
     html() {
-      const f = db.filter, row = (t, k, o) => `<div class="grp"><h2>${t}</h2>${o.map(([v, l]) => b(k + v, l, () => { f[k] = v; save(); draw(); }, 'btn' + (f[k] === v ? ' on' : ''))).join('')}</div>`;
+      const f = db.filter, row = (t, k, o) => `<div class="grp"><h2>${t}</h2>${o.map(([v, l]) => b(k + v, l, () => { f[k] = v; if (k === 'lang') db.lang = {}; save(); draw(); }, 'btn' + (f[k] === v ? ' on' : ''))).join('')}</div>`;
       return `<div class="top"><h1 class="big" style="font-size:120px">מה בא לנו לראות?</h1></div><div class="opts">${row('שפה', 'lang', [['all', 'הכול'], ['he', 'עברית'], ['en', 'אנגלית']])}${row('גיל', 'age', [[99, 'הכול'], [0, 'לכולם'], [8, 'עד גיל 8'], [12, 'עד גיל 12']])}
-        <div class="grp" style="margin-top:60px">${b('go', `להציג ${shown().length} סדרות`, () => this.back(), 'btn main')}${b('clear', 'לנקות סינון', () => { f.lang = 'all'; f.age = 99; save(); draw(); })}<p class="soft" style="font-size:32px">הסינון חל גם על חיפוש ועל הפתעה</p></div></div>`;
+        <div class="grp" style="margin-top:60px">${b('go', `להציג ${shown().length} סדרות`, () => this.back(), 'btn main')}${b('clear', 'לנקות סינון', () => { f.lang = 'all'; f.age = 99; db.lang = {}; save(); draw(); })}<p class="soft" style="font-size:32px">הסינון חל גם על חיפוש ועל הפתעה</p></div></div>`;
     },
     first: () => 'lang' + db.filter.lang, back() { show('home', {}, 'filter'); return true; }
   },
