@@ -9,5 +9,5 @@ total=q.length;
 const say=()=>{const d=ok+bad.length;document.getElementById('o').textContent=(d>=total?'סיום':'בודק')+': '+ok+' תקינים, '+bad.length+' בעייתיים, מתוך '+total;document.getElementById('b').textContent=bad.join('\n')};
 function onYouTubeIframeAPIReady(){for(let i=0;i<4;i++){const d=document.createElement('div');d.id='y'+i;document.getElementById('p').append(d);let cur,tm;
 const next=(r)=>{clearTimeout(tm);if(cur){r?bad.push(cur[0]+' '+cur[1]+' '+r):ok++;say()}cur=q.shift();if(!cur)return;pl.loadVideoById(cur[1]);tm=setTimeout(()=>next('timeout'),20000)};
-const pl=new YT.Player(d.id,{playerVars:{playsinline:1,origin:location.origin},events:{onReady(){pl.mute();next()},onError(e){next('error '+e.data)},onStateChange(e){if(e.data===1&&cur&&(pl.getVideoData().video_id===cur[1]))next()}}})}}
+const pl=new YT.Player(d.id,{playerVars:{playsinline:1,origin:location.origin},events:{onReady(){pl.mute();next()},onError(e){next('error '+e.data)},onStateChange(e){if((e.data===1||e.data===3)&&cur&&pl.getVideoData().video_id===cur[1]){const c=cur;setTimeout(()=>cur===c&&next(),1500)}}}})}}
 say();</script><script src="https://www.youtube.com/iframe_api"></script></html>
